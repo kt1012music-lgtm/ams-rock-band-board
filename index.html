@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>AMS(Rock) バンド募集掲示板</title>
-<meta name="claude:search" content="サークルのバンドメンバー募集掲示板。曲ごとに募集を出し、空いているパートをタップして参加できる。パートや曲名での絞り込み、編集、締切、削除に対応。濃紺の画面にカードが並ぶスマホ向けのボード。">
+<meta name="claude:search" content="サークルのバンドメンバー募集掲示板。アーティストごとに募集を出し、空いているパートをタップして参加できる。パートや候補曲での絞り込み、編集、締切、削除に対応。濃紺の画面にカードが並ぶスマホ向けのボード。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="やりたい曲でメンバーを募集。空いているパートをタップで参加。">
+<meta name="description" content="バンドメンバーを募集。空いているパートをタップで参加。">
 <meta property="og:title" content="AMS(Rock) バンド募集掲示板">
-<meta property="og:description" content="やりたい曲でメンバーを募集。空いているパートをタップで参加。">
+<meta property="og:description" content="バンドメンバーを募集。空いているパートをタップで参加。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#12142a;--card:#1e213b;--line:#3b3f62;--ink:#f6f6ff;--sub:#b3b8d6;--main:#5b54ea;--go:#7ff0ac;--gobg:#1b4639;--bad:#ff9d9d}
@@ -36,7 +36,7 @@ article{background:var(--card);border:1px solid var(--line);border-radius:20px;p
 h2{font-size:23px;line-height:1.35;margin:12px 0 0}
 .song{font-size:18px;margin:2px 0 0}
 .com{color:var(--sub);margin:10px 0 0;white-space:pre-wrap}
-article .com{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+article .com{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
 .slots{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
 .slot{min-height:44px;display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:11px;background:#2c3052;border:1px solid transparent;font-size:15px;font-weight:500}
 .slot b{font-weight:700}
@@ -60,7 +60,7 @@ small{display:block;color:var(--sub);font-size:13px;font-weight:500}
 <div class="wrap">
 <header><div><h1>AMS(Rock) バンド募集掲示板</h1><p>空いているパートをタップすると参加できます</p></div><button class="main" id="new">＋ 新規募集</button></header>
 <p id="note" hidden></p>
-<input id="search" type="search" placeholder="アーティスト・曲名・名前で探す" aria-label="募集を探す">
+<input id="search" type="search" placeholder="アーティスト・候補曲・名前で探す" aria-label="募集を探す">
 <div class="chips" id="chips"></div>
 <main id="list"><div class="empty">読み込み中…</div></main>
 </div>
@@ -142,6 +142,11 @@ const ls = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('copyband.' + k)) ?? d; } catch { return mem[k] ?? d; } },
   set(k, v) { mem[k] = v; try { localStorage.setItem('copyband.' + k, JSON.stringify(v)); } catch {} }
 };
+// 曲名欄は使わない。保存先（Code.gs）は曲名が必須なので、代わりにこの文字を入れて画面では隠す
+const NOSONG = '（コメント参照）';
+const songOf = p => p.song === NOSONG ? '' : p.song;
+const titleOf = p => songOf(p) ? `${p.artist}「${p.song}」` : p.artist;
+const SHOW = PARTS.filter(x => x !== 'BaVo');
 const uid = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
 let posts = null, part = '', openOnly = false, busy = false;
 
@@ -149,14 +154,14 @@ function sample() {
   const mk = (no, name, artist, song, comment, slots) => ({ id: 'sample000' + no, no, name, artist, song, comment, contact: '', closed: false, created: 0, pass: 'sample000' + no + ':0000',
     slots: slots.map(([part, who, own], i) => ({ id: 'x' + i, part, who, own })) });
   return { last: 3, posts: [
-    mk(1, 'みお', 'BUMP OF CHICKEN', '天体観測', '初心者歓迎です！スタジオは月2回くらいで考えてます。', [['Vo', 'みお', true], ['Gt', ''], ['Gt', 'けん'], ['Ba', ''], ['Dr', '']]),
-    mk(2, 'そうた', '椎名林檎', '丸の内サディスティック', 'Keyの方がいたらぜひ！キーは相談で。', [['Ba', 'そうた', true], ['Vo', ''], ['Gt', 'ゆうき'], ['Dr', 'はる'], ['Key', '']]),
-    mk(3, 'はる', 'ASIAN KUNG-FU GENERATION', 'リライト', 'メンバーそろいました！', [['Dr', 'はる', true], ['Vo', 'りく'], ['Gt', 'けん'], ['Ba', 'なお']])] };
+    mk(1, 'みお', 'BUMP OF CHICKEN', NOSONG, 'やりたい時期：4月ごろ\n候補曲：天体観測、カルマ\n初心者歓迎です！', [['Vo', 'みお', true], ['Gt', ''], ['Gt', 'けん'], ['Ba', ''], ['Dr', '']]),
+    mk(2, 'そうた', '椎名林檎', NOSONG, 'やりたい時期：夏\n候補曲：丸の内サディスティック', [['Ba', 'そうた', true], ['Vo', ''], ['Gt', 'ゆうき'], ['Dr', 'はる'], ['Key', '']]),
+    mk(3, 'はる', 'ASIAN KUNG-FU GENERATION', NOSONG, '候補曲：リライト', [['Dr', 'はる', true], ['Vo', 'りく'], ['Gt', 'けん'], ['Ba', 'なお']])] };
 }
 async function api(q) {
   if (!API_URL) {
-    const db = ls.get('demo2', null) || sample();
-    if (apply(db, q, Date.now(), t => t)) ls.set('demo2', db);
+    const db = ls.get('demo3', null) || sample();
+    if (apply(db, q, Date.now(), t => t)) ls.set('demo3', db);
     return db.posts.map(view);
   }
   let r;
@@ -172,21 +177,21 @@ const find = id => (posts || []).find(p => p.id === id);
 function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 2600); }
 
 function draw() {
-  $('chips').innerHTML = `<button data-open aria-pressed="${openOnly}">募集中のみ</button>` + PARTS.map(x => `<button data-part="${x}" aria-pressed="${part === x}">${x}</button>`).join('');
+  $('chips').innerHTML = `<button data-open aria-pressed="${openOnly}">募集中のみ</button>` + SHOW.map(x => `<button data-part="${x}" aria-pressed="${part === x}">${x}</button>`).join('');
   if (!posts) return;
   const w = $('search').value.trim().toLowerCase();
   const rank = p => state(p)[1] ? 0 : 1;
-  const a = posts.filter(p => (!w || [p.artist, p.song, p.name, ...p.slots.map(s => s.who)].join(' ').toLowerCase().includes(w))
+  const a = posts.filter(p => (!w || [p.artist, songOf(p), p.comment, p.name, ...p.slots.map(s => s.who)].join(' ').toLowerCase().includes(w))
     && (!openOnly || state(p)[1]) && (!part || !p.closed && p.slots.some(s => s.part === part && !s.who)))
     .sort((x, y) => rank(x) - rank(y) || y.no - x.no);
   $('list').innerHTML = a.map(p => {
     const [t, c] = state(p);
     return `<article><div class="top"><span>No. ${esc(p.no)}</span><span>${esc(p.name)}</span><span class="st ${c}">${t}</span></div>
-<h2>${esc(p.artist)}</h2><p class="song">${esc(p.song)}</p>${p.comment ? `<p class="com">${esc(p.comment)}</p>` : ''}
+<h2>${esc(p.artist)}</h2>${songOf(p) ? `<p class="song">${esc(p.song)}</p>` : ''}${p.comment ? `<p class="com">${esc(p.comment)}</p>` : ''}
 <div class="slots">${p.slots.map(s => s.who ? `<span class="slot"><b>${esc(s.part)}</b>${esc(s.who)}</span>`
   : p.closed ? `<span class="slot"><b>${esc(s.part)}</b>空き</span>` : `<button class="slot" data-do="join" data-id="${esc(p.id)}" data-slot="${esc(s.id)}"><b>${esc(s.part)}</b>参加する</button>`).join('')}</div>
 <div class="act"><button data-do="detail" data-id="${esc(p.id)}">詳細・編集</button></div></article>`;
-  }).join('') || `<div class="empty">${posts.length ? '条件に合う募集がありません' : 'まだ募集がありません。<br>やりたい曲で最初の募集を出してみましょう。'}</div>`;
+  }).join('') || `<div class="empty">${posts.length ? '条件に合う募集がありません' : 'まだ募集がありません。<br>最初の募集を出してみましょう。'}</div>`;
 }
 async function load() {
   try { posts = await api({ op: 'list' }); draw(); }
@@ -209,33 +214,35 @@ const remember = (k, v) => { const o = keys(); if (v) o[k] = v; else delete o[k]
 
 function form(p) {
   const d = p ? { ...p, key: keys()[p.id] || '', parts: {} } : ls.get('draft', { name: ls.get('me', ''), parts: {} });
-  if (p) PARTS.forEach(x => d.parts[x] = { own: p.slots.some(s => s.own && s.part === x), open: p.slots.filter(s => !s.who && s.part === x).length });
+  if (p) SHOW.forEach(x => d.parts[x] = { own: p.slots.some(s => s.own && s.part === x), open: p.slots.filter(s => !s.who && s.part === x).length });
   const id = p ? p.id : uid(), v = k => esc(d[k] || '');
   show(`<form><h2 id="dt">${p ? '募集を編集' : '新規募集'}</h2>
 <label class="f">アーティスト<input id="f-artist" maxlength="60" required value="${v('artist')}"></label>
-<label class="f">曲名<input id="f-song" maxlength="80" required value="${v('song')}"></label>
 <label class="f">あなたの名前<input id="f-name" maxlength="30" required value="${v('name')}"></label>
 <div style="margin-top:18px"><b>パート</b><small>自分の担当にチェック、募集するパートは人数を選びます</small>
-${PARTS.map(x => { const w = d.parts[x] || {}; return `<div class="row" data-p="${x}"><b>${x}</b><label><input type="checkbox" ${w.own ? 'checked' : ''} aria-label="${x} 自分が担当">自分</label><div class="step"><button type="button" data-n="-1" aria-label="${x} 募集を減らす">−</button><output aria-label="${x} 募集人数">${w.open | 0}人</output><button type="button" data-n="1" aria-label="${x} 募集を増やす">＋</button></div></div>`; }).join('')}</div>
-<label class="f">コメント（任意）<textarea id="f-comment" rows="3" maxlength="500" placeholder="練習の頻度、レベル、キーなど">${v('comment')}</textarea></label>
+${SHOW.map(x => { const w = d.parts[x] || {}; return `<div class="row" data-p="${x}"><b>${x}</b><label><input type="checkbox" ${w.own ? 'checked' : ''} aria-label="${x} 自分が担当">自分</label><div class="step"><button type="button" data-n="-1" aria-label="${x} 募集を減らす">−</button><output aria-label="${x} 募集人数">${w.open | 0}人</output><button type="button" data-n="1" aria-label="${x} 募集を増やす">＋</button></div></div>`; }).join('')}</div>
+<label class="f">コメント（任意）<textarea id="f-comment" rows="5" maxlength="500" placeholder="例）
+やりたい時期：4月の新歓ライブ
+候補曲：〇〇、△△
+初心者歓迎です！">${v('comment')}</textarea></label>
 <label class="f">連絡先（任意）<small>ボードを見る人全員に表示されます</small><input id="f-contact" maxlength="100" value="${v('contact')}"></label>
 <label class="f">合言葉<small>${p ? '募集したときの合言葉' : '編集・削除に使います。4文字以上。ほかで使っているパスワードは避けてください'}</small><input id="f-key" minlength="4" maxlength="60" required autocomplete="off" value="${p ? v('key') : ''}"></label>
 ${foot(p ? '保存する' : '募集を出す')}</form>`);
   const f = dlg.querySelector('form');
-  const read = () => { const o = { parts: {} }; for (const k of ['artist', 'song', 'name', 'comment', 'contact']) o[k] = $('f-' + k).value;
+  const read = () => { const o = { parts: {} }; for (const k of ['artist', 'name', 'comment', 'contact']) o[k] = $('f-' + k).value;
     f.querySelectorAll('.row').forEach(r => o.parts[r.dataset.p] = { own: r.querySelector('input').checked, open: parseInt(r.querySelector('output').textContent) }); return o; };
   const draft = () => { if (!p) ls.set('draft', read()); };
   f.oninput = draft;
   f.onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; const o = b.parentNode.querySelector('output');
     o.textContent = Math.max(0, Math.min(5, parseInt(o.textContent) + +b.dataset.n)) + '人'; draft(); };
   f.onsubmit = async e => { e.preventDefault(); const o = read(), key = $('f-key').value.trim();
-    if (await send({ op: 'save', id, key, edit: !!p, ...o }, p ? '保存しました' : '募集を出しました')) {
+    if (await send({ op: 'save', id, key, edit: !!p, ...o, song: p ? p.song : NOSONG }, p ? '保存しました' : '募集を出しました')) {
       remember(id, key); if (!p) { ls.set('me', o.name); ls.set('draft', undefined); } dlg.close(); } };
 }
 function join(p, slot) {
   const s = p.slots.find(x => x.id === slot); if (!s) return;
   const key = uid();
-  show(`<form><h2 id="dt">${esc(s.part)} で参加する</h2><p class="song">${esc(p.artist)}「${esc(p.song)}」</p>
+  show(`<form><h2 id="dt">${esc(s.part)} で参加する</h2><p class="song">${esc(titleOf(p))}</p>
 <label class="f">あなたの名前<input id="j-name" maxlength="30" required value="${esc(ls.get('me', ''))}"></label>
 <small style="margin-top:10px">取り消しは、このスマホの「詳細・編集」からできます</small>${foot('参加する')}</form>`);
   dlg.querySelector('form').onsubmit = async e => { e.preventDefault(); const who = $('j-name').value.trim();
@@ -244,10 +251,10 @@ function join(p, slot) {
 function detail(p) {
   const k = keys(), mine = k[p.id];
   show(`<div class="top"><span>No. ${esc(p.no)}</span><span>${esc(p.name)}</span><span class="st ${state(p)[1]}">${state(p)[0]}</span></div>
-<h2 id="dt" style="margin-top:12px">${esc(p.artist)}</h2><p class="song">${esc(p.song)}</p>${p.comment ? `<p class="com">${esc(p.comment)}</p>` : ''}${p.contact ? `<p>連絡先：${esc(p.contact)}</p>` : ''}
+<h2 id="dt" style="margin-top:12px">${esc(p.artist)}</h2>${songOf(p) ? `<p class="song">${esc(p.song)}</p>` : ''}${p.comment ? `<p class="com">${esc(p.comment)}</p>` : ''}${p.contact ? `<p>連絡先：${esc(p.contact)}</p>` : ''}
 <div style="margin:18px 0">${p.slots.map(s => `<div class="mem"><b>${esc(s.part)}</b><span>${s.who ? esc(s.who) : '空き'}</span>${!s.who ? (p.closed ? '' : `<button data-do="join" data-id="${esc(p.id)}" data-slot="${esc(s.id)}">参加する</button>`)
   : !s.own && (k[p.id + '/' + s.id] || mine) ? `<button class="danger" data-do="leave" data-id="${esc(p.id)}" data-slot="${esc(s.id)}">取り消す</button>` : ''}</div>`).join('')}</div>
-<div class="act" style="justify-content:flex-start"><a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(p.artist + ' ' + p.song)}">YouTubeで探す</a><button data-do="copy" data-id="${esc(p.id)}">LINE用にコピー</button></div>
+<div class="act" style="justify-content:flex-start"><a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(p.artist + ' ' + songOf(p))}">YouTubeで探す</a><button data-do="copy" data-id="${esc(p.id)}">LINE用にコピー</button></div>
 <div class="act" style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line)"><button class="danger" data-do="delete" data-id="${esc(p.id)}">削除</button><button data-do="close" data-id="${esc(p.id)}">${p.closed ? '募集を再開' : '締め切る'}</button><button data-do="edit" data-id="${esc(p.id)}">編集</button><button class="main" data-do="x">閉じる</button></div>`);
 }
 function ask(p, title, text, label, cls, make, msg, key, fixed) {
@@ -257,7 +264,7 @@ function ask(p, title, text, label, cls, make, msg, key, fixed) {
 }
 async function copy(p) {
   const open = p.slots.filter(s => !s.who).map(s => s.part).join('・');
-  const t = `【${p.closed ? '締切' : open ? 'メンバー募集' : 'メンバー成立'}】\n${p.artist}「${p.song}」\n${open && !p.closed ? '募集パート：' + open + '\n' : ''}募集者：${p.name}` + (API_URL ? '\n' + location.href.split('#')[0] + '#p-' + p.id : '');
+  const t = `【${p.closed ? '締切' : open ? 'メンバー募集' : 'メンバー成立'}】\n${titleOf(p)}\n${open && !p.closed ? '募集パート：' + open + '\n' : ''}募集者：${p.name}` + (API_URL ? '\n' + location.href.split('#')[0] + '#p-' + p.id : '');
   try { await navigator.clipboard.writeText(t); toast('コピーしました。LINEに貼り付けてください'); }
   catch { show(`<h2 id="dt">LINE用の文章</h2><p>長押しでコピーしてください</p><textarea rows="6" readonly>${esc(t)}</textarea><div class="act" style="margin-top:14px"><button data-do="x">閉じる</button></div>`); }
 }
@@ -267,12 +274,12 @@ document.addEventListener('click', e => {
   if (act === 'x') return dlg.close();
   if (act === 'reload') return load();
   const p = find(b.dataset.id); if (!p) return toast('この募集は削除されています');
-  const song = `${esc(p.artist)}「${esc(p.song)}」`;
+  const song = esc(titleOf(p));
   if (act === 'join') join(p, b.dataset.slot);
   if (act === 'detail') detail(p);
   if (act === 'edit') form(p);
   if (act === 'copy') copy(p);
-  if (act === 'delete') ask(p, '募集を削除', song + 'を削除します。元に戻せません。', '削除する', 'danger', key => ({ op: 'delete', id: p.id, key }), '削除しました', keys()[p.id]);
+  if (act === 'delete') ask(p, '募集を削除', '「' + song + '」の募集を削除します。元に戻せません。', '削除する', 'danger', key => ({ op: 'delete', id: p.id, key }), '削除しました', keys()[p.id]);
   if (act === 'close') ask(p, p.closed ? '募集を再開' : '募集を締め切る', song, p.closed ? '再開する' : '締め切る', 'main', key => ({ op: 'close', id: p.id, key, closed: !p.closed }), p.closed ? '再開しました' : '締め切りました', keys()[p.id]);
   if (act === 'leave') { const s = p.slots.find(x => x.id === b.dataset.slot);
     ask(p, '参加を取り消す', `${esc(s.part)} ${esc(s.who)} さんの参加を取り消します。`, '取り消す', 'danger', key => ({ op: 'leave', id: p.id, slot: s.id, key }), '取り消しました', keys()[p.id + '/' + s.id] || keys()[p.id], true); }
