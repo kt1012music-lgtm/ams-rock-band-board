@@ -213,10 +213,10 @@ const keys = () => ls.get('keys', {});
 const remember = (k, v) => { const o = keys(); if (v) o[k] = v; else delete o[k]; ls.set('keys', o); };
 
 function form(p) {
-  const d = p ? { ...p, key: keys()[p.id] || '', parts: {} } : ls.get('draft', { name: ls.get('me', ''), parts: {} });
+  const d = p ? { ...p, key: keys()[p.id] || '', parts: {} } : { parts: {} };
   if (p) SHOW.forEach(x => d.parts[x] = { own: p.slots.some(s => s.own && s.part === x), open: p.slots.filter(s => !s.who && s.part === x).length });
   const id = p ? p.id : uid(), v = k => esc(d[k] || '');
-  show(`<form><h2 id="dt">${p ? '募集を編集' : '新規募集'}</h2>
+  show(`<form autocomplete="off"><h2 id="dt">${p ? '募集を編集' : '新規募集'}</h2>
 <label class="f">アーティスト<input id="f-artist" maxlength="60" required value="${v('artist')}"></label>
 <label class="f">あなたの名前<input id="f-name" maxlength="30" required value="${v('name')}"></label>
 <div style="margin-top:18px"><b>パート</b><small>自分の担当にチェック、募集するパートは人数を選びます</small>
@@ -231,13 +231,11 @@ ${foot(p ? '保存する' : '募集を出す')}</form>`);
   const f = dlg.querySelector('form');
   const read = () => { const o = { parts: {} }; for (const k of ['artist', 'name', 'comment', 'contact']) o[k] = $('f-' + k).value;
     f.querySelectorAll('.row').forEach(r => o.parts[r.dataset.p] = { own: r.querySelector('input').checked, open: parseInt(r.querySelector('output').textContent) }); return o; };
-  const draft = () => { if (!p) ls.set('draft', read()); };
-  f.oninput = draft;
   f.onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; const o = b.parentNode.querySelector('output');
-    o.textContent = Math.max(0, Math.min(5, parseInt(o.textContent) + +b.dataset.n)) + '人'; draft(); };
+    o.textContent = Math.max(0, Math.min(5, parseInt(o.textContent) + +b.dataset.n)) + '人'; };
   f.onsubmit = async e => { e.preventDefault(); const o = read(), key = $('f-key').value.trim();
     if (await send({ op: 'save', id, key, edit: !!p, ...o, song: p ? p.song : NOSONG }, p ? '保存しました' : '募集を出しました')) {
-      remember(id, key); if (!p) { ls.set('me', o.name); ls.set('draft', undefined); } dlg.close(); } };
+      remember(id, key); if (!p) ls.set('me', o.name); dlg.close(); } };
 }
 function join(p, slot) {
   const s = p.slots.find(x => x.id === slot); if (!s) return;
@@ -293,6 +291,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && AP
 if (!API_URL) { $('note').hidden = false; $('note').textContent = 'お試し表示です。載っている募集はサンプルで、書き込みはこの端末にだけ保存されます。'; }
 const link = () => { const p = location.hash.startsWith('#p-') && find(location.hash.slice(3)); if (p) detail(p); };
 addEventListener('hashchange', link);
+try { localStorage.removeItem('copyband.draft'); } catch {} // 以前の版が残した下書きを消す
 draw(); load().then(link);
 }
 </script></body></html>
