@@ -48,12 +48,12 @@ dialog::backdrop{background:#080914cc}
 dialog h2{margin-top:0}
 label.f{display:block;margin-top:14px;font-weight:700}label.f input,label.f textarea{margin-top:4px;font-weight:500}
 small{display:block;color:var(--sub);font-size:13px;font-weight:500}
-.row{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
 .row label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
 .row input{width:22px;min-height:22px;height:22px;accent-color:#8984ff;flex:none}
 .step{display:flex;align-items:center;gap:4px}.step button{width:44px;padding:0;font-size:20px}.step output{width:34px;text-align:center;font-weight:700}
 .err{color:var(--bad);margin:12px 0 0;min-height:1.6em}
-.mem{display:flex;align-items:center;gap:12px;min-height:54px;border-top:1px solid var(--line)}.mem b{width:48px;flex:none}.mem span{flex:1}
+.mem{display:flex;align-items:center;gap:12px;min-height:54px;border-top:1px solid var(--line)}.mem b{width:56px;flex:none}.mem span{flex:1}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:12px;font-weight:700;width:max-content;max-width:90vw}
 [hidden]{display:none!important}
 </style></head><body>
@@ -70,7 +70,7 @@ small{display:block;color:var(--sub);font-size:13px;font-weight:500}
 // ▼ Google Apps Script のURLをここに貼ると、全員で共有するボードになります
 const API_URL = '';
 // --- 共通ロジック（index.html と Code.gs で同じ内容） ---
-const PARTS = ['Vo.', 'Gt.', 'Ba.', 'Dr.', 'Key.', 'Cho.', '他'];
+const PARTS = ['Vo', 'GtVo', 'Gt', 'Ba', 'BaVo', 'Key', 'Dr', 'other'];
 function cut(v, n) { return String(v == null ? '' : v).trim().slice(0, n); }
 function fail(m) { const e = new Error(m); e.user = true; throw e; }
 function view(p) {
@@ -149,14 +149,14 @@ function sample() {
   const mk = (no, name, artist, song, comment, slots) => ({ id: 'sample000' + no, no, name, artist, song, comment, contact: '', closed: false, created: 0, pass: 'sample000' + no + ':0000',
     slots: slots.map(([part, who, own], i) => ({ id: 'x' + i, part, who, own })) });
   return { last: 3, posts: [
-    mk(1, 'みお', 'BUMP OF CHICKEN', '天体観測', '初心者歓迎です！スタジオは月2回くらいで考えてます。', [['Vo.', 'みお', true], ['Gt.', ''], ['Gt.', 'けん'], ['Ba.', ''], ['Dr.', '']]),
-    mk(2, 'そうた', '椎名林檎', '丸の内サディスティック', 'Keyの方がいたらぜひ！キーは相談で。', [['Ba.', 'そうた', true], ['Vo.', ''], ['Gt.', 'ゆうき'], ['Dr.', 'はる'], ['Key.', '']]),
-    mk(3, 'はる', 'ASIAN KUNG-FU GENERATION', 'リライト', 'メンバーそろいました！', [['Dr.', 'はる', true], ['Vo.', 'りく'], ['Gt.', 'けん'], ['Ba.', 'なお']])] };
+    mk(1, 'みお', 'BUMP OF CHICKEN', '天体観測', '初心者歓迎です！スタジオは月2回くらいで考えてます。', [['Vo', 'みお', true], ['Gt', ''], ['Gt', 'けん'], ['Ba', ''], ['Dr', '']]),
+    mk(2, 'そうた', '椎名林檎', '丸の内サディスティック', 'Keyの方がいたらぜひ！キーは相談で。', [['Ba', 'そうた', true], ['Vo', ''], ['Gt', 'ゆうき'], ['Dr', 'はる'], ['Key', '']]),
+    mk(3, 'はる', 'ASIAN KUNG-FU GENERATION', 'リライト', 'メンバーそろいました！', [['Dr', 'はる', true], ['Vo', 'りく'], ['Gt', 'けん'], ['Ba', 'なお']])] };
 }
 async function api(q) {
   if (!API_URL) {
-    const db = ls.get('demo', null) || sample();
-    if (apply(db, q, Date.now(), t => t)) ls.set('demo', db);
+    const db = ls.get('demo2', null) || sample();
+    if (apply(db, q, Date.now(), t => t)) ls.set('demo2', db);
     return db.posts.map(view);
   }
   let r;

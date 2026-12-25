@@ -1,7 +1,7 @@
 // AMS(Rock) バンド募集掲示板の保存先（Google Apps Script）
 // 使い方は README.md を見てください。
 // --- 共通ロジック（index.html と Code.gs で同じ内容） ---
-const PARTS = ['Vo.', 'Gt.', 'Ba.', 'Dr.', 'Key.', 'Cho.', '他'];
+const PARTS = ['Vo', 'GtVo', 'Gt', 'Ba', 'BaVo', 'Key', 'Dr', 'other'];
 function cut(v, n) { return String(v == null ? '' : v).trim().slice(0, n); }
 function fail(m) { const e = new Error(m); e.user = true; throw e; }
 function view(p) {
@@ -86,7 +86,7 @@ function store_(db) {
   const s = sheet_(), old = s.getLastRow() - 1;
   // 先頭の ' は、入力が数式として実行されるのを防ぐため
   const rows = db.posts.map(p => [p.no, p.closed ? '締切' : p.slots.some(x => !x.who) ? '募集中' : 'メンバー成立', p.artist, p.song, p.name,
-    p.slots.map(x => x.part + (x.who || '募集中')).join(' / '), p.comment, JSON.stringify(p)].map(v => "'" + v));
+    p.slots.map(x => x.part + '：' + (x.who || '募集中')).join(' / '), p.comment, JSON.stringify(p)].map(v => "'" + v));
   if (rows.length) s.getRange(2, 1, rows.length, 8).setValues(rows);
   if (old > rows.length) s.getRange(2 + rows.length, 1, old - rows.length, 8).clearContent();
   PropertiesService.getScriptProperties().setProperty('last', String(db.last));
